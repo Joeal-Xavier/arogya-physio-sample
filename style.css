@@ -147,3 +147,43 @@ details p{padding:0 18px;margin:0 0 16px;color:var(--muted)}
 /* Tamil: put the Tamil web font first so mixed Latin+Tamil runs (e.g. "WhatsApp-ல்") never fall back to boxes */
 html[lang=ta]{--font:"Noto Sans Tamil",system-ui,-apple-system,"Segoe UI",Roboto,"Nirmala UI","Latha",sans-serif}
 .lang button:last-child{font-family:"Noto Sans Tamil",sans-serif}
+
+:root{--pk:var(--teal);--pk-l:var(--teal-l);--pk-line:#c4d8d5;--pk-ring:var(--teal-l);--pk-ink:var(--ink);--pk-bg:#fff;--pk-shadow:rgba(15,118,110,.55)}
+/* ---- Modern pickers (chips / day strip / time cards) ---- */
+.pick-native{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important;opacity:0;pointer-events:none;clip:rect(0 0 0 0)}
+.field{position:relative;min-width:0}
+form,.row2,.two>*{min-width:0}/*pk*/
+.pick-day{max-width:100%}
+.row2{grid-template-columns:1fr!important}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick button{font:inherit;font-size:.93rem;font-weight:600;line-height:1.3;color:var(--pk-ink);background:var(--pk-bg);border:1.5px solid var(--pk-line);border-radius:999px;min-height:44px;padding:9px 16px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;text-align:left;transition:background .18s,border-color .18s,color .18s,box-shadow .18s,transform .12s;-webkit-tap-highlight-color:transparent}
+.pick button:hover{border-color:var(--pk);background:var(--pk-l)}
+.pick button:active{transform:scale(.97)}
+.pick button:focus-visible{outline:3px solid var(--pk-ring);outline-offset:2px}
+.pick button svg{width:16px;height:16px;flex:none}
+.pick-chip button svg,.pick-day button svg{display:none}
+.pick button[aria-checked=true]{background:var(--pk);border-color:var(--pk);color:#fff;box-shadow:0 6px 16px -6px var(--pk-shadow)}
+.pick-chip button[aria-checked=true] svg,.pick-day button[aria-checked=true] svg{display:block}
+/* day strip: one swipeable row */
+.pick-day{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;margin:0 -2px;scrollbar-width:none}
+.pick-day::-webkit-scrollbar{display:none}
+.pick-day button{flex:none;scroll-snap-align:start;white-space:nowrap}
+/* time cards */
+.pick-slot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pick-slot button{border-radius:16px;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;padding:12px;min-height:88px}
+.pick-slot button svg{width:22px;height:22px;color:var(--pk);margin-bottom:4px}
+.pick-slot button[aria-checked=true] svg{color:#fff}
+.pk-main{font-weight:700;font-size:.95rem}
+.pk-sub{font-weight:500;font-size:.8rem;opacity:.8}
+@media (prefers-reduced-motion:reduce){.pick button{transition:none}}
+
+/* problem chips: tidy 2-column tiles */
+.pick-chip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pick-chip button{border-radius:14px;padding:10px 12px;min-height:52px;font-size:.88rem;justify-content:flex-start}
+.pick-chip button[aria-checked=true]{padding-left:10px}
+.pk-sub{white-space:nowrap}
+@media (max-width:340px){.pick-chip{grid-template-columns:1fr}.pk-sub{white-space:normal}}
+
+/* day strip: fade hints that it scrolls; wraps on wide screens */
+.pick-day{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:28px}
+@media (min-width:900px){.pick-day{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none;padding-right:2px}}

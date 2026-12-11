@@ -179,6 +179,7 @@ function fillSelect(sel, items, defIdx) {
   sel.innerHTML = "";
   items.forEach((label, i) => sel.add(new Option(label, String(i))));
   sel.selectedIndex = idx;
+  renderPicker(sel);
 }
 
 function renderTimes() {
@@ -267,3 +268,77 @@ document.addEventListener("DOMContentLoaded", () => {
   applyClinic();
 });
 function applyWa() { $$("[data-wa]").forEach((a) => (a.href = waLink(I18N[lang].wa_plain))); }
+
+// ---- Modern pickers: chips / day strip / time cards replace the native <select>s.
+// The hidden <select> stays the source of truth, so the WhatsApp message code is unchanged.
+const PICK_ICONS = {
+  any: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  tick: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+
+function pickKind(sel) { return sel.id === "f-day" ? "day" : sel.id === "f-slot" ? "slot" : "chip"; }
+
+function renderPicker(sel) {
+  const kind = pickKind(sel);
+  let g = sel.nextElementSibling;
+  if (!g || !g.classList.contains("pick")) {
+    g = document.createElement("div");
+    g.className = "pick pick-" + kind;
+    g.setAttribute("role", "radiogroup");
+    sel.after(g);
+    sel.classList.add("pick-native");
+    sel.tabIndex = -1;
+    sel.setAttribute("aria-hidden", "true");
+    const lab = document.querySelector('label[for="' + sel.id + '"]');
+    if (lab) {
+      if (!lab.id) lab.id = sel.id + "-lbl";
+      g.setAttribute("aria-labelledby", lab.id);
+      lab.addEventListener("click", (e) => { e.preventDefault(); const on = g.querySelector('[aria-checked="true"]'); if (on) on.focus(); });
+    }
+    g.addEventListener("keydown", (e) => {
+      const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+      if (!(e.key in keys)) return;
+      e.preventDefault();
+      const n = sel.options.length;
+      choose(sel, (sel.selectedIndex + keys[e.key] + n) % n, true);
+    });
+  }
+  g.innerHTML = "";
+  Array.from(sel.options).forEach((o, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("role", "radio");
+    const m = o.text.match(/^(.*?)\s*\((.*)\)\s*$/);
+    if (kind === "slot") {
+      const icon = i === 0 ? PICK_ICONS.any : i === 1 ? PICK_ICONS.sun : PICK_ICONS.moon;
+      b.innerHTML = icon + '<span class="pk-main"></span><span class="pk-sub"></span>';
+      b.querySelector(".pk-main").textContent = m ? m[1] : o.text;
+      b.querySelector(".pk-sub").textContent = m ? m[2] : "";
+    } else {
+      b.innerHTML = PICK_ICONS.tick + "<span></span>";
+      b.querySelector("span").textContent = o.text;
+    }
+    b.addEventListener("click", () => choose(sel, i, false));
+    g.appendChild(b);
+  });
+  syncPicker(sel);
+}
+
+function choose(sel, i, focus) {
+  sel.selectedIndex = i;
+  sel.dispatchEvent(new Event("change", { bubbles: true }));
+  syncPicker(sel);
+  const b = sel.nextElementSibling.children[i];
+  if (focus) b.focus();
+  if (pickKind(sel) === "day") b.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+}
+
+function syncPicker(sel) {
+  Array.from(sel.nextElementSibling.children).forEach((b, i) => {
+    const on = i === sel.selectedIndex;
+    b.setAttribute("aria-checked", String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
+}
